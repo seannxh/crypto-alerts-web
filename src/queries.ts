@@ -24,6 +24,11 @@ export function usePrices() {
   })
 }
 
+/** The coins to pick from. The list barely changes, so it is kept for an hour and not retried when it fails. */
+export function useCoins() {
+  return useQuery({ queryKey: ['coins'], queryFn: api.coins, staleTime: 60 * 60 * 1000, retry: false })
+}
+
 export function usePriceHistory(): History {
   return useQuery<History>({
     queryKey: ['price-history'],

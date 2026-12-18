@@ -191,6 +191,16 @@ svg { flex: none; }
 .input-icon .input { padding-left: 2.8rem; }
 .input-icon > svg { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
 .form { display: grid; gap: 1.15rem; }
+.picker { position: relative; }
+.picker-list {
+  position: absolute; left: 0; right: 0; top: calc(100% + 0.35rem); z-index: 5; margin: 0; padding: 0.3rem; list-style: none;
+  max-height: 15rem; overflow-y: auto; background: var(--surface); border: 1px solid var(--border-strong);
+  border-radius: var(--radius); box-shadow: var(--shadow-2);
+}
+.picker-option { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.75rem; padding: 0 0.8rem; border-radius: 0.7rem; cursor: pointer; }
+.picker-option[aria-selected='true'] { background: var(--brand-soft); }
+@media (hover: hover) { .picker-option:hover { background: var(--brand-soft); } }
+.picker-hint { margin-top: 0.4rem; font-size: 0.85rem; }
 .form-error {
   display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.8rem 0.95rem; border-radius: var(--radius);
   background: var(--danger-soft); color: var(--danger); font-size: 0.9rem; font-weight: 550;

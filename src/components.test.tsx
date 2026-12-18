@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -12,6 +12,16 @@ function wrap(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
 }
+
+const COINS = [
+  { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin' },
+  { id: 'ethereum', symbol: 'ETH', name: 'Ethereum' },
+  { id: 'solana', symbol: 'SOL', name: 'Solana' },
+]
+
+beforeEach(() => {
+  vi.spyOn(api, 'coins').mockResolvedValue(COINS)
+})
 
 afterEach(() => {
   cleanup()
@@ -39,7 +49,7 @@ describe('create alert form', () => {
   it('rejects a bad coin id without calling the API', async () => {
     const create = vi.spyOn(api, 'createAlert')
     wrap(<CreateAlertForm />)
-    await userEvent.type(screen.getByLabelText('Coin id'), 'bit coin!')
+    await userEvent.type(screen.getByLabelText('Coin'), 'bit coin!')
     await userEvent.type(screen.getByLabelText('Target price (USD)'), '10')
     await userEvent.click(screen.getByRole('button', { name: 'Create alert' }))
     expect(screen.getByRole('alert')).toHaveTextContent(/letters, digits or dashes/)
@@ -49,7 +59,7 @@ describe('create alert form', () => {
   it('rejects a price of zero or text', async () => {
     const create = vi.spyOn(api, 'createAlert')
     wrap(<CreateAlertForm />)
-    await userEvent.type(screen.getByLabelText('Coin id'), 'bitcoin')
+    await userEvent.type(screen.getByLabelText('Coin'), 'bitcoin')
     await userEvent.type(screen.getByLabelText('Target price (USD)'), 'abc')
     await userEvent.click(screen.getByRole('button', { name: 'Create alert' }))
     expect(screen.getByRole('alert')).toHaveTextContent(/greater than 0/)
@@ -61,7 +71,7 @@ describe('create alert form', () => {
       .spyOn(api, 'createAlert')
       .mockRejectedValue(new ApiError(422, 'You already have 25 active alerts.'))
     wrap(<CreateAlertForm />)
-    await userEvent.type(screen.getByLabelText('Coin id'), 'Bitcoin')
+    await userEvent.type(screen.getByLabelText('Coin'), 'Bitcoin')
     await userEvent.type(screen.getByLabelText('Target price (USD)'), '100000')
     await userEvent.click(screen.getByRole('button', { name: 'Create alert' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('25 active alerts')
@@ -138,12 +148,55 @@ describe('password field', () => {
   })
 })
 
+describe('coin picker', () => {
+  it('lists the coins from the server, narrows them as you type, and fills in the id you pick', async () => {
+    wrap(<CreateAlertForm />)
+    const field = screen.getByLabelText('Coin')
+    await userEvent.click(field)
+    expect(await screen.findByRole('option', { name: /Solana/ })).toBeInTheDocument()
+
+    await userEvent.type(field, 'eth')
+    expect(screen.getAllByRole('option')).toHaveLength(1)
+
+    await userEvent.click(screen.getByRole('option', { name: /Ethereum/ }))
+    expect(field).toHaveValue('ethereum')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(screen.getByText('Ethereum (ETH)')).toBeInTheDocument()
+  })
+
+  it('works from the keyboard: arrows to move, Enter to pick, without submitting the form', async () => {
+    const create = vi.spyOn(api, 'createAlert')
+    wrap(<CreateAlertForm />)
+    const field = screen.getByLabelText('Coin')
+    await screen.findByText('Bitcoin', { exact: false }).catch(() => undefined)
+    await userEvent.click(field)
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}')
+    expect(field).toHaveValue('ethereum')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('still lets you type a coin that is not in the list', async () => {
+    wrap(<CreateAlertForm />)
+    await userEvent.type(screen.getByLabelText('Coin'), 'some-new-coin')
+    expect(screen.queryByRole('option')).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Target price (USD)'), '5')
+    expect(screen.getByText('some-new-coin')).toBeInTheDocument()
+  })
+
+  it('offers a short built-in list when the server list cannot be loaded', async () => {
+    vi.spyOn(api, 'coins').mockRejectedValue(new ApiError(503, 'not available'))
+    wrap(<CreateAlertForm />)
+    await userEvent.click(screen.getByLabelText('Coin'))
+    expect(await screen.findByRole('option', { name: /Bitcoin/ })).toBeInTheDocument()
+  })
+})
+
 describe('create alert preview', () => {
   it('reads the alert back as a sentence once the input is valid', async () => {
     wrap(<CreateAlertForm />)
     // The sentence is its own element, so match it exactly (the form's legend also starts "Alert me when").
     expect(screen.queryByText('Alert me when')).not.toBeInTheDocument()
-    await userEvent.type(screen.getByLabelText('Coin id'), 'Bitcoin')
+    await userEvent.type(screen.getByLabelText('Coin'), 'Bitcoin')
     await userEvent.type(screen.getByLabelText('Target price (USD)'), '100000')
     expect(screen.getByText('Alert me when')).toBeInTheDocument()
     expect(screen.getByText('bitcoin')).toBeInTheDocument()
