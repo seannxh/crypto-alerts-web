@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The workflow only needs to read the code.
+permissions:
+  contents: read
+
+# If a new commit is pushed, stop the older run for the same branch.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, test and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          # Caches the npm downloads between runs, keyed on package-lock.json.
+          cache: npm
+
+      # npm ci installs exactly what package-lock.json says and fails if it is out of date.
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
