@@ -61,7 +61,8 @@ async function ensureCsrfToken(forceRefresh = false): Promise<string | undefined
 // --- errors ----------------------------------------------------------------
 
 const FALLBACK_MESSAGES: Record<number, string> = {
-  400: 'The server did not accept that input.',
+  400: 'The server did not accept that input. Check the email and the password length (8 to 64).',
+  401: 'Please log in again.',
   403: 'The request was rejected (CSRF check). Please try again.',
   404: 'Not found.',
   409: 'That already exists, or the same request is still running.',
@@ -139,12 +140,19 @@ export const api = {
   register: (email: string, password: string) =>
     request<Account>('/api/auth/register', { method: 'POST', body: { email, password } }),
 
-  login: (email: string, password: string) =>
-    request<Account>('/api/auth/login', {
-      method: 'POST',
-      body: { email, password },
-      quiet401: true,
-    }),
+  async login(email: string, password: string): Promise<Account> {
+    try {
+      return await request<Account>('/api/auth/login', {
+        method: 'POST',
+        body: { email, password },
+        quiet401: true,
+      })
+    } catch (e) {
+      // The server sends 401 with no text for a wrong email or password.
+      if (e instanceof ApiError && e.status === 401) throw new ApiError(401, 'Wrong email or password.')
+      throw e
+    }
+  },
 
   /** The logged-in account, or null when there is no session. Never raises the signal. */
   async me(): Promise<Account | null> {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, onLoggedOut } from './api'
+import { api, onLoggedOut } from './api'
 
 const fetchMock = vi.fn()
 
@@ -124,7 +124,7 @@ describe('401', () => {
     onLoggedOut(loggedOut)
     setCsrfCookie('t')
     fetchMock.mockResolvedValue(json(401, {}))
-    await expect(api.login('a@b.c', 'nope')).rejects.toBeInstanceOf(ApiError)
+    await expect(api.login('a@b.c', 'nope')).rejects.toThrow('Wrong email or password.')
     expect(loggedOut).not.toHaveBeenCalled()
   })
 
