@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+﻿import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from './api'
 import { Icon } from './icons'
@@ -16,7 +16,7 @@ export default function AuthScreen() {
     mutationFn: async () => {
       if (registering) {
         await api.register(email, password)
-        setNotice('Account created. Logging you in…')
+        setNotice('Account created. Logging you inâ€¦')
       }
       return api.login(email, password)
     },
@@ -41,7 +41,7 @@ export default function AuthScreen() {
     <main className="auth">
       <section className="auth-hero">
         <div className="logo" aria-hidden="true">
-          <Icon name="bell" size={30} color="#fff" />
+          <Icon name="bell" size={30} />
         </div>
         <h1>Never miss a price move.</h1>
         <p>Pick a coin and a price. We ping you the moment it crosses.</p>
@@ -127,7 +127,7 @@ export default function AuthScreen() {
 
           <button type="submit" className="btn btn-block" disabled={submit.isPending}>
             {submit.isPending && <span className="spinner" aria-hidden="true" />}
-            {submit.isPending ? 'Please wait…' : registering ? 'Register' : 'Log in'}
+            {submit.isPending ? 'Please waitâ€¦' : registering ? 'Register' : 'Log in'}
           </button>
         </form>
 

@@ -1,7 +1,7 @@
-import type { UseQueryResult } from '@tanstack/react-query'
+﻿import type { UseQueryResult } from '@tanstack/react-query'
 import type { Alert, Prices } from './api'
 import EmptyState from './EmptyState'
-import { coinColor, coinInitials, formatPrice } from './format'
+import { coinInitials, coinStyle, formatPrice } from './format'
 import { type History, changePercent, formatPercent, trendOf } from './priceHistory'
 import Sparkline from './Sparkline'
 
@@ -64,7 +64,7 @@ export default function MarketsTab({
           const count = watching(coin)
           return (
             <li key={coin} className="market-row">
-              <span className="coin-avatar" style={{ background: coinColor(coin) }} aria-hidden="true">
+              <span className="coin-avatar" style={coinStyle(coin)} aria-hidden="true">
                 {coinInitials(coin)}
               </span>
               <span className="row-main">

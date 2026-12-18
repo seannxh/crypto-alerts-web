@@ -24,6 +24,24 @@ reads the alert back as a sentence before you save, deleting asks to confirm, an
 support it give a small vibration when an alert is created or deleted. Motion is switched off for
 people who ask for reduced motion.
 
+## Design language
+
+The look is quiet and premium: deep onyx surfaces (or warm ivory in the light theme), hairline
+borders, champagne gold used sparingly, and serif type for headings and numbers with a clean sans
+for everything you read or tap.
+
+- **Colour:** neutrals carry the page, and gold marks what matters (the active tab, the main
+  button, focus rings, the fired alert). Green and red are kept for price direction and status.
+- **The black card:** the Home summary stays dark in both themes, so it reads like a premium card
+  on any background.
+- **Type:** headings and big numbers use the system serif (`ui-serif`, Iowan Old Style,
+  Palatino, Georgia), and small labels are spaced-out uppercase. Nothing is downloaded, so no
+  font loads and nothing flashes.
+- **Coins:** each coin is a monogram in a thin ring tinted with a colour derived from its name,
+  so a coin is recognisable at a glance without any logo images.
+- **Surfaces:** a floating glass tab bar, gold-edged bottom sheets, and toasts with a soft blur.
+- **Tokens:** every colour, radius and shadow is a CSS variable at the top of `src/styles.css`,
+  defined once for dark and once for light, so a new theme is one block of variables.
 ## Install it on a phone
 
 The app has a web app manifest, so a phone can add it to the home screen and open it full screen

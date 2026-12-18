@@ -1,6 +1,6 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import type { Alert } from './api'
-import { coinColor, coinInitials, formatPrice, formatTime, timeAgo } from './format'
+import { coinInitials, coinStyle, formatPrice, formatTime, timeAgo } from './format'
 import { Icon } from './icons'
 import { useNow } from './queries'
 
@@ -18,7 +18,7 @@ export function AlertList({ alerts, onSelect }: { alerts: Alert[]; onSelect: (al
         return (
           <li key={alert.id}>
             <button type="button" className="row" onClick={() => onSelect(alert)}>
-              <span className="coin-avatar" style={{ background: coinColor(alert.coin) }} aria-hidden="true">
+              <span className="coin-avatar" style={coinStyle(alert.coin)} aria-hidden="true">
                 {coinInitials(alert.coin)}
               </span>
               <span className="row-main">
@@ -61,7 +61,7 @@ export function AlertDetail({
   return (
     <>
       <div className="coin-header" style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-        <span className="coin-avatar" style={{ background: coinColor(alert.coin) }} aria-hidden="true">
+        <span className="coin-avatar" style={coinStyle(alert.coin)} aria-hidden="true">
           {coinInitials(alert.coin)}
         </span>
         <div>
