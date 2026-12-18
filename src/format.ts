@@ -5,3 +5,34 @@ export function formatPrice(n: number): string {
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleString()
 }
+
+/** "just now", "3 min ago", "2 h ago". The current time is passed in so this stays a pure function. */
+export function timeAgo(iso: string, now: number): string {
+  const seconds = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000))
+  if (seconds < 10) return 'just now'
+  if (seconds < 60) return `${seconds}s ago`
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} h ago`
+  return `${Math.floor(hours / 24)} d ago`
+}
+
+/** Two letters for a coin's round badge: bitcoin gives BI. */
+export function coinInitials(coin: string): string {
+  return coin.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase() || '?'
+}
+
+/** The same coin always gets the same colour, so a coin is recognisable at a glance. */
+export function coinColor(coin: string): string {
+  let hash = 0
+  for (const char of coin) hash = (hash * 31 + char.charCodeAt(0)) % 360
+  return `hsl(${hash} 62% 46%)`
+}
+
+export function greeting(hour: number): string {
+  if (hour < 5) return 'Up late'
+  if (hour < 12) return 'Good morning'
+  if (hour < 18) return 'Good afternoon'
+  return 'Good evening'
+}
