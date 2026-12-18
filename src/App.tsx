@@ -1,30 +1,43 @@
 import { useEffect } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { api, onLoggedOut } from './api'
+import AppShell from './AppShell'
 import AuthScreen from './AuthScreen'
-import Dashboard from './Dashboard'
+import { useForgetData } from './queries'
 
 export default function App() {
-  const queryClient = useQueryClient()
   const me = useQuery({ queryKey: ['me'], queryFn: api.me })
+  const forget = useForgetData()
 
   // Any 401 from the API means the session is gone: forget everything, show the login screen.
   useEffect(() => {
-    onLoggedOut(() => {
-      queryClient.removeQueries({ queryKey: ['alerts'] })
-      queryClient.removeQueries({ queryKey: ['prices'] })
-      queryClient.setQueryData(['me'], null)
-    })
+    onLoggedOut(forget)
     return () => onLoggedOut(undefined)
-  }, [queryClient])
+  })
 
-  if (me.isPending) return <p className="center muted">Loading…</p>
-  if (me.isError) {
+  if (me.isPending) {
     return (
-      <p role="alert" className="center error">
-        Could not reach the server: {me.error.message}
-      </p>
+      <div className="app">
+        <div className="splash" role="status">
+          <span className="spinner" aria-hidden="true" />
+          <span>Loading…</span>
+        </div>
+      </div>
     )
   }
-  return me.data ? <Dashboard account={me.data} /> : <AuthScreen />
+  if (me.isError) {
+    return (
+      <div className="app">
+        <div className="splash">
+          <p role="alert" className="error-card">
+            Could not reach the server: {me.error.message}
+          </p>
+          <button type="button" className="btn" onClick={() => me.refetch()}>
+            Try again
+          </button>
+        </div>
+      </div>
+    )
+  }
+  return <div className="app">{me.data ? <AppShell account={me.data} /> : <AuthScreen />}</div>
 }
