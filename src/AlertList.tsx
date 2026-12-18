@@ -1,99 +1,129 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, type Alert } from './api'
-import { formatPrice, formatTime } from './format'
+import { useState } from 'react'
+import type { Alert } from './api'
+import { coinColor, coinInitials, formatPrice, formatTime, timeAgo } from './format'
+import { Icon } from './icons'
+import { useNow } from './queries'
 
-export function AlertTable({
-  alerts,
-  onDelete,
-  deletingId,
-}: {
-  alerts: Alert[]
-  onDelete: (id: string) => void
-  deletingId?: string
-}) {
-  if (alerts.length === 0) {
-    return <p className="muted">No alerts yet. Create one to get started.</p>
-  }
+function describe(alert: Alert): string {
+  return `${alert.direction === 'ABOVE' ? 'Above' : 'Below'} ${formatPrice(alert.targetPrice)}`
+}
+
+/** One tappable row per alert. Tapping opens its details. */
+export function AlertList({ alerts, onSelect }: { alerts: Alert[]; onSelect: (alert: Alert) => void }) {
+  const now = useNow()
   return (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Coin</th>
-            <th scope="col">Condition</th>
-            <th scope="col">Status</th>
-            <th scope="col">
-              <span className="sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {alerts.map((a) => (
-            <tr key={a.id}>
-              <th scope="row">{a.coin}</th>
-              <td>
-                {a.direction === 'ABOVE' ? 'Above' : 'Below'} {formatPrice(a.targetPrice)}
-              </td>
-              <td>
-                {a.status === 'TRIGGERED' ? (
-                  <>
-                    <span className="badge fired">Fired</span>{' '}
-                    <span className="muted small">
-                      at {a.triggeredPrice != null ? formatPrice(a.triggeredPrice) : '?'}
-                      {a.triggeredAt && <>, {formatTime(a.triggeredAt)}</>}
-                    </span>
-                  </>
-                ) : (
-                  <span className="badge active">Active</span>
-                )}
-              </td>
-              <td>
-                <button
-                  type="button"
-                  className="danger"
-                  disabled={deletingId === a.id}
-                  onClick={() => onDelete(a.id)}
-                  aria-label={`Delete ${a.coin} alert`}
-                >
-                  Delete
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul className="list">
+      {alerts.map((alert) => {
+        const fired = alert.status === 'TRIGGERED'
+        return (
+          <li key={alert.id}>
+            <button type="button" className="row" onClick={() => onSelect(alert)}>
+              <span className="coin-avatar" style={{ background: coinColor(alert.coin) }} aria-hidden="true">
+                {coinInitials(alert.coin)}
+              </span>
+              <span className="row-main">
+                <span className="row-title cap">{alert.coin}</span>
+                <span className="row-sub num" style={{ display: 'block' }}>
+                  {describe(alert)}
+                </span>
+              </span>
+              <span className="row-end">
+                <span className={`pill ${fired ? 'fired' : 'active'}`}>
+                  <span className="dot" />
+                  {fired ? 'Fired' : 'Active'}
+                </span>
+                <span className="row-sub">
+                  {fired && alert.triggeredAt ? timeAgo(alert.triggeredAt, now) : `Set ${timeAgo(alert.createdAt, now)}`}
+                </span>
+              </span>
+              <Icon name="chevronRight" size={18} className="chevron" />
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
-export default function AlertList() {
-  const queryClient = useQueryClient()
-  // Refresh every 10 s so a fired alert shows up without reloading.
-  const alerts = useQuery({ queryKey: ['alerts'], queryFn: api.listAlerts, refetchInterval: 10_000 })
-  const remove = useMutation({
-    mutationFn: api.deleteAlert,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['alerts'] })
-      queryClient.invalidateQueries({ queryKey: ['prices'] })
-    },
-  })
+/** The inside of the sheet that opens when an alert is tapped. Deleting asks to confirm first. */
+export function AlertDetail({
+  alert,
+  onDelete,
+  deleting = false,
+}: {
+  alert: Alert
+  onDelete: (id: string) => void
+  deleting?: boolean
+}) {
+  const [confirming, setConfirming] = useState(false)
+  const fired = alert.status === 'TRIGGERED'
 
-  if (alerts.isPending) return <p className="muted">Loading alerts…</p>
-  if (alerts.isError) return <p role="alert" className="error">{alerts.error.message}</p>
-
-  const sorted = [...alerts.data].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   return (
     <>
-      {remove.isError && (
-        <p role="alert" className="error">
-          {remove.error.message}
-        </p>
+      <div className="coin-header" style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+        <span className="coin-avatar" style={{ background: coinColor(alert.coin) }} aria-hidden="true">
+          {coinInitials(alert.coin)}
+        </span>
+        <div>
+          <p className="row-title cap">{alert.coin}</p>
+          <p className="row-sub">{describe(alert)}</p>
+        </div>
+        <span className={`pill ${fired ? 'fired' : 'active'}`} style={{ marginLeft: 'auto' }}>
+          <span className="dot" />
+          {fired ? 'Fired' : 'Active'}
+        </span>
+      </div>
+
+      <dl className="detail">
+        <div>
+          <dt>Condition</dt>
+          <dd>{describe(alert)}</dd>
+        </div>
+        <div>
+          <dt>Created</dt>
+          <dd>{formatTime(alert.createdAt)}</dd>
+        </div>
+        {fired && alert.triggeredPrice != null && (
+          <div>
+            <dt>Fired at</dt>
+            <dd className="num">{formatPrice(alert.triggeredPrice)}</dd>
+          </div>
+        )}
+        {fired && alert.triggeredAt && (
+          <div>
+            <dt>Fired on</dt>
+            <dd>{formatTime(alert.triggeredAt)}</dd>
+          </div>
+        )}
+        {!fired && (
+          <div>
+            <dt>Status</dt>
+            <dd>Watching the price</dd>
+          </div>
+        )}
+      </dl>
+
+      {confirming ? (
+        <div>
+          <p className="muted" style={{ marginBottom: '0.7rem' }}>
+            Delete this alert?
+          </p>
+          <div className="button-row">
+            <button type="button" className="btn btn-secondary" onClick={() => setConfirming(false)}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn-danger-solid" disabled={deleting} onClick={() => onDelete(alert.id)}>
+              {deleting && <span className="spinner" aria-hidden="true" />}
+              Yes, delete
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="btn btn-danger btn-block" onClick={() => setConfirming(true)}>
+          <Icon name="trash" size={20} />
+          Delete alert
+        </button>
       )}
-      <AlertTable
-        alerts={sorted}
-        onDelete={(id) => remove.mutate(id)}
-        deletingId={remove.isPending ? remove.variables : undefined}
-      />
     </>
   )
 }

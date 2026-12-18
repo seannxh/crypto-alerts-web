@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { api, ApiError, type Alert } from './api'
 import AuthScreen from './AuthScreen'
 import CreateAlertForm from './CreateAlertForm'
-import { AlertTable } from './AlertList'
+import { AlertDetail, AlertList } from './AlertList'
 
 function wrap(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -72,25 +72,81 @@ describe('create alert form', () => {
   })
 })
 
-describe('alert list', () => {
-  it('shows an empty state', () => {
-    render(<AlertTable alerts={[]} onDelete={() => {}} />)
-    expect(screen.getByText(/No alerts yet/)).toBeInTheDocument()
-  })
+const base = { userId: 'u', direction: 'ABOVE' as const, createdAt: '2026-01-01T00:00:00Z' }
+const fired: Alert = {
+  ...base, id: '1', coin: 'bitcoin', targetPrice: 1, status: 'TRIGGERED',
+  triggeredAt: '2026-01-01T00:01:00Z', triggeredPrice: 90000,
+}
+const waiting: Alert = {
+  ...base, id: '2', coin: 'ethereum', targetPrice: 5000, status: 'ACTIVE',
+  triggeredAt: null, triggeredPrice: null,
+}
 
-  it('shows active and fired alerts with a delete button', async () => {
-    const base = { userId: 'u', direction: 'ABOVE' as const, createdAt: '2026-01-01T00:00:00Z' }
-    const alerts: Alert[] = [
-      { ...base, id: '1', coin: 'bitcoin', targetPrice: 1, status: 'TRIGGERED',
-        triggeredAt: '2026-01-01T00:01:00Z', triggeredPrice: 90000 },
-      { ...base, id: '2', coin: 'ethereum', targetPrice: 5000, status: 'ACTIVE',
-        triggeredAt: null, triggeredPrice: null },
-    ]
-    const onDelete = vi.fn()
-    render(<AlertTable alerts={alerts} onDelete={onDelete} />)
+describe('alert list', () => {
+  it('shows active and fired alerts, and opens one when tapped', async () => {
+    const onSelect = vi.fn()
+    render(<AlertList alerts={[fired, waiting]} onSelect={onSelect} />)
     expect(screen.getByText('Fired')).toBeInTheDocument()
     expect(screen.getByText('Active')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Delete ethereum alert' }))
+    await userEvent.click(screen.getByRole('button', { name: /ethereum/ }))
+    expect(onSelect).toHaveBeenCalledWith(waiting)
+  })
+})
+
+describe('alert details', () => {
+  it('asks before deleting, and only then deletes', async () => {
+    const onDelete = vi.fn()
+    render(<AlertDetail alert={waiting} onDelete={onDelete} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Delete alert' }))
+    expect(onDelete).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, delete' }))
     expect(onDelete).toHaveBeenCalledWith('2')
+  })
+
+  it('lets the person back out of a delete', async () => {
+    const onDelete = vi.fn()
+    render(<AlertDetail alert={waiting} onDelete={onDelete} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Delete alert' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Delete alert' })).toBeInTheDocument()
+    expect(onDelete).not.toHaveBeenCalled()
+  })
+
+  it('shows the price a fired alert fired at', () => {
+    render(<AlertDetail alert={fired} onDelete={() => {}} />)
+    expect(screen.getByText('Fired at')).toBeInTheDocument()
+    expect(screen.getByText(/90,000/)).toBeInTheDocument()
+  })
+})
+
+describe('password field', () => {
+  it('can show and hide the password', async () => {
+    wrap(<AuthScreen />)
+    const field = screen.getByLabelText('Password')
+    expect(field).toHaveAttribute('type', 'password')
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(field).toHaveAttribute('type', 'text')
+    await userEvent.click(screen.getByRole('button', { name: 'Hide password' }))
+    expect(field).toHaveAttribute('type', 'password')
+  })
+
+  it('shows the length rule only when registering', async () => {
+    wrap(<AuthScreen />)
+    expect(screen.queryByText('At least 8 characters')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Create an account' }))
+    expect(screen.getByText('At least 8 characters')).toBeInTheDocument()
+  })
+})
+
+describe('create alert preview', () => {
+  it('reads the alert back as a sentence once the input is valid', async () => {
+    wrap(<CreateAlertForm />)
+    // The sentence is its own element, so match it exactly (the form's legend also starts "Alert me when").
+    expect(screen.queryByText('Alert me when')).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Coin id'), 'Bitcoin')
+    await userEvent.type(screen.getByLabelText('Target price (USD)'), '100000')
+    expect(screen.getByText('Alert me when')).toBeInTheDocument()
+    expect(screen.getByText('bitcoin')).toBeInTheDocument()
+    expect(screen.getByText(/goes above/)).toBeInTheDocument()
   })
 })

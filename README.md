@@ -1,10 +1,35 @@
-# Crypto Alerts Web
+﻿# Crypto Alerts Web
 
-A small web app for the [crypto-alerts](../crypto-alerts) backend. Register, log in, create
-price alerts for coins (for example "bitcoin goes above 100000"), watch them fire, and see the
-latest prices. React + TypeScript + Vite, TanStack Query for server data, plain CSS (light and
-dark mode follow the system setting).
+A mobile-first web app for the [crypto-alerts](https://github.com/seannxh/crypto-alerts) backend.
+Register, log in, set price alerts for coins (for example "bitcoin goes above 100000"), watch
+them fire, and follow live prices. It is built to feel like a phone app: a bottom tab bar, big
+touch targets, bottom sheets, a floating "New alert" button, and a full-screen sign-in. On a
+desktop browser it sits in the middle of the screen as a phone-width app.
 
+React + TypeScript + Vite, TanStack Query for server data, plain CSS with no UI library and no
+icon library. Light and dark themes follow the device, and can be set in the Account tab.
+
+## The app
+
+| Tab | What it shows |
+| --- | --- |
+| Home | A summary card (active, fired, slots left), your markets, and recent activity. |
+| Alerts | Every alert, with search and an All, Active and Fired filter. Tap one for details and delete. |
+| Markets | Live price of every coin you are watching, with a small chart of what happened since you opened the app. |
+| Account | Your email, theme (system, light, dark), and log out. |
+
+Details that matter on a phone: inputs are 16px so iOS never zooms, the layout respects the notch
+and home bar (safe areas), tapping the dark area or pressing Escape closes a sheet, the alert form
+reads the alert back as a sentence before you save, deleting asks to confirm, and phones that
+support it give a small vibration when an alert is created or deleted. Motion is switched off for
+people who ask for reduced motion.
+
+## Install it on a phone
+
+The app has a web app manifest, so a phone can add it to the home screen and open it full screen
+(in Chrome: menu, Install app, or in Safari: Share, Add to Home Screen). To open the dev server
+from a phone on the same network, run `npm run dev -- --host` and visit the address it prints.
+There is no offline mode yet.
 ## Run it with the backend
 
 1. Start Redis (the backend keeps sessions there) and the backend. For plain http on localhost
@@ -48,9 +73,14 @@ Example: `BACKEND_URL=http://localhost:8084 npm run dev`. There are no secrets i
 
 ```
 src/api.ts            every backend call: CSRF, cookies, error messages, 401 signal
-src/App.tsx           asks /api/auth/me, shows AuthScreen or Dashboard
-src/AuthScreen.tsx    login / register
-src/Dashboard.tsx     header, create form, alert table, prices panel
+src/queries.ts        data hooks that refresh every 10 seconds, and the price history
+src/App.tsx           asks /api/auth/me, shows AuthScreen or AppShell
+src/AuthScreen.tsx    full-screen login and register
+src/AppShell.tsx     app bar, tab bar, floating button and the two sheets
+src/HomeTab.tsx, AlertsTab.tsx, MarketsTab.tsx, AccountTab.tsx   the four screens
+src/Sheet.tsx         bottom sheet built on the browser's own <dialog>
+src/alerts.ts, priceHistory.ts, format.ts   small pure functions, all unit tested
+src/styles.css        design tokens (light and dark) and every component style
 src/*.test.ts(x)      Vitest + Testing Library tests
 ```
 
@@ -75,4 +105,6 @@ src/*.test.ts(x)      Vitest + Testing Library tests
 - The backend returns no message text for validation errors (bare 400) or a wrong password
   (bare 401), so the client shows its own wording for those.
 - No rate limiting or email verification (those are backend matters).
-- Tested against Chromium-based browser only.
+- The price charts only know what happened since the app was opened, because the backend keeps no price history.
+- Tested in a Chromium-based browser at phone and desktop size. Safari and real phones are not tested yet.
+- No offline mode or push notifications yet.
