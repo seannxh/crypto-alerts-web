@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Alert } from './api'
 import { filterAlerts, sortNewest, summarize } from './alerts'
-import { coinColor, coinInitials, coinStyle, greeting, timeAgo } from './format'
+import { coinColor, coinInitials, coinStyle, describeDistance, greeting, percentToTarget, timeAgo } from './format'
 import { appendHistory, changePercent, formatPercent, trendOf } from './priceHistory'
 import { parseTab } from './route'
 import { applyPreference, readPreference, savePreference } from './theme'
@@ -73,6 +73,26 @@ describe('price history', () => {
     expect(formatPercent(-0.5)).toBe('-0.50%')
     expect(formatPercent(0)).toBe('0.00%')
     expect(formatPercent(null)).toBe('new')
+  })
+})
+
+describe('distance to target', () => {
+  it('measures how far the price must move, as a percent of the current price', () => {
+    expect(percentToTarget(100, 110, 'ABOVE')).toBeCloseTo(10)
+    expect(percentToTarget(100, 90, 'BELOW')).toBeCloseTo(10)
+  })
+
+  it('returns null once the target is reached or passed', () => {
+    expect(percentToTarget(100, 100, 'ABOVE')).toBeNull()
+    expect(percentToTarget(120, 110, 'ABOVE')).toBeNull()
+    expect(percentToTarget(80, 90, 'BELOW')).toBeNull()
+    expect(percentToTarget(0, 90, 'ABOVE')).toBeNull()
+  })
+
+  it('words it for people', () => {
+    expect(describeDistance(100, 104.2, 'ABOVE')).toBe('4.2% to go')
+    expect(describeDistance(100, 100.01, 'ABOVE')).toBe('<0.1% to go')
+    expect(describeDistance(100, 90, 'ABOVE')).toBe('Target reached')
   })
 })
 

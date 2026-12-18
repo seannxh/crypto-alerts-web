@@ -92,7 +92,7 @@ export default function AppShell({ account }: { account: Account }) {
             go={go}
           />
         )}
-        {tab === 'alerts' && <AlertsTab alerts={alerts} onSelect={openAlert} onNew={() => setCreating(true)} />}
+        {tab === 'alerts' && <AlertsTab alerts={alerts} prices={prices.data} onSelect={openAlert} onNew={() => setCreating(true)} />}
         {tab === 'markets' && (
           <MarketsTab prices={prices} alerts={alerts.data} history={history} onNew={() => setCreating(true)} />
         )}
@@ -136,7 +136,12 @@ export default function AppShell({ account }: { account: Account }) {
       </Sheet>
 
       <Sheet open={selected !== null} title="Alert" onClose={() => setSelectedId(null)}>
-        {selected && <AlertDetail alert={selected} onDelete={(id) => remove.mutate(id)} deleting={remove.isPending} />}
+        {selected && <AlertDetail
+            alert={selected}
+            onDelete={(id) => remove.mutate(id)}
+            deleting={remove.isPending}
+            prices={prices.data}
+          />}
       </Sheet>
     </div>
   )

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
-import type { Alert } from './api'
+import type { Alert, Prices } from './api'
 import { AlertList } from './AlertList'
 import { filterAlerts, sortNewest, summarize, type StatusFilter } from './alerts'
 import EmptyState from './EmptyState'
@@ -8,10 +8,12 @@ import { Icon } from './icons'
 
 export default function AlertsTab({
   alerts,
+  prices,
   onSelect,
   onNew,
 }: {
   alerts: UseQueryResult<Alert[], Error>
+  prices?: Prices
   onSelect: (alert: Alert) => void
   onNew: () => void
 }) {
@@ -88,7 +90,7 @@ export default function AlertsTab({
       </div>
 
       {shown.length > 0 ? (
-        <AlertList alerts={shown} onSelect={onSelect} />
+        <AlertList alerts={shown} onSelect={onSelect} prices={prices} />
       ) : (
         <EmptyState icon="search" title="No matches">
           No alerts match this filter. Try a different tab or search.
