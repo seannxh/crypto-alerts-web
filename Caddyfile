@@ -1,0 +1,37 @@
+# The one public entrance to the app. It serves the website and passes /api to the backend,
+# so the browser only ever talks to one site. That is why the login cookie works and why the
+# backend needs no CORS settings.
+#
+# SITE_ADDRESS is your domain, for example alerts.example.com. With a real domain, Caddy gets
+# and renews the HTTPS certificate by itself. API_UPSTREAM is where the backend listens.
+{$SITE_ADDRESS:localhost} {
+	encode zstd gzip
+
+	header {
+		# Browsers will only use https for this site from now on.
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	# Only the API goes to the backend. Other paths, such as /actuator, are never exposed.
+	handle /api/* {
+		reverse_proxy {$API_UPSTREAM:app:8080}
+	}
+
+	handle {
+		root * /srv
+		# Any other address is a screen inside the app, so serve the app.
+		try_files {path} /index.html
+		file_server
+	}
+
+	# File names under /assets contain a hash of their content, so they can be cached for good.
+	# index.html is not cached, so a new release shows up on the next visit.
+	@hashed path /assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	@page path / /index.html
+	header @page Cache-Control "no-cache"
+}
