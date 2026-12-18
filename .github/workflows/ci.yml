@@ -32,3 +32,26 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build -t crypto-alerts-web:ci .
+
+      # Caddy checks its own config. A typo here would otherwise only show up on the live server.
+      - name: Check the Caddy config
+        run: docker run --rm crypto-alerts-web:ci caddy validate --config /etc/caddy/Caddyfile
+
+      - name: Serve the site and check it
+        run: |
+          docker run -d --name web -p 8081:80 -e SITE_ADDRESS=:80 crypto-alerts-web:ci
+          sleep 3
+          curl -fsS http://localhost:8081/ | grep -q '<div id="root">'
+          # A screen inside the app falls back to the app itself.
+          curl -fsS http://localhost:8081/alerts | grep -q '<div id="root">'
+          curl -fsSI http://localhost:8081/ | grep -qi 'x-content-type-options: nosniff'
