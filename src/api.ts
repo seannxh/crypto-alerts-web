@@ -19,6 +19,9 @@ export type Alert = {
 export type NewAlert = { coin: string; direction: Direction; targetPrice: number }
 export type Prices = Record<string, number>
 
+/** A coin to pick for an alert. The id is what alerts use, like "bitcoin". */
+export type Coin = { id: string; symbol: string; name: string }
+
 /** Any non-2xx answer. `message` is already fit to show to the user. */
 export class ApiError extends Error {
   status: number
@@ -181,4 +184,5 @@ export const api = {
     request<void>(`/api/alerts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   prices: () => request<Prices>('/api/prices'),
+  coins: () => request<Coin[]>('/api/coins'),
 }

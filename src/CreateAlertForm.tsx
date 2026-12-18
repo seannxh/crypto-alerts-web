@@ -1,15 +1,15 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, type Direction } from './api'
+import CoinPicker from './CoinPicker'
+import { FALLBACK_COINS } from './coins'
 import { formatPrice } from './format'
 import { tap } from './haptics'
 import { Icon } from './icons'
+import { useCoins } from './queries'
 import { useToast } from './toast'
 
 const COIN_PATTERN = /^[A-Za-z0-9-]{1,50}$/
-
-// Ids the price source knows well. Any other id is still allowed.
-const SUGGESTIONS = ['bitcoin', 'ethereum', 'solana', 'dogecoin', 'cardano', 'ripple', 'litecoin', 'chainlink', 'shiba-inu', 'pepe']
 
 /** Returns an error message, or null when the input is fine. */
 export function validate(coin: string, price: string): string | null {
@@ -27,6 +27,9 @@ export default function CreateAlertForm({ onCreated }: { onCreated?: () => void 
   const queryClient = useQueryClient()
   const toast = useToast()
   const ids = useId()
+  const coinList = useCoins()
+  // Until the real list arrives, or if it can't be loaded, a short built-in list is offered.
+  const coins = coinList.data && coinList.data.length > 0 ? coinList.data : FALLBACK_COINS
   const [coin, setCoin] = useState('')
   const [direction, setDirection] = useState<Direction>('ABOVE')
   const [price, setPrice] = useState('')
@@ -83,23 +86,8 @@ export default function CreateAlertForm({ onCreated }: { onCreated?: () => void 
   return (
     <form className="form" onSubmit={onSubmit} noValidate>
       <div className="field">
-        <label htmlFor={`${ids}-coin`}>Coin id</label>
-        <input
-          id={`${ids}-coin`}
-          className="input"
-          list={`${ids}-coins`}
-          value={coin}
-          onChange={(e) => edit(setCoin)(e.target.value)}
-          placeholder="bitcoin"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-        />
-        <datalist id={`${ids}-coins`}>
-          {SUGGESTIONS.map((id) => (
-            <option key={id} value={id} />
-          ))}
-        </datalist>
+        <label htmlFor={`${ids}-coin`}>Coin</label>
+        <CoinPicker id={`${ids}-coin`} value={coin} onChange={(id) => edit(setCoin)(id)} coins={coins} />
       </div>
 
       <fieldset className="field">

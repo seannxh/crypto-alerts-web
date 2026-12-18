@@ -1,4 +1,4 @@
-﻿# Crypto Alerts Web
+# Crypto Alerts Web
 
 A mobile-first web app for the [crypto-alerts](https://github.com/seannxh/crypto-alerts) backend.
 Register, log in, set price alerts for coins (for example "bitcoin goes above 100000"), watch
@@ -17,6 +17,8 @@ icon library. Light and dark themes follow the device, and can be set in the Acc
 | Alerts | Every alert, with search and an All, Active and Fired filter. Tap one for details and delete. |
 | Markets | Live price of every coin you are watching, with a small chart of what happened since you opened the app. |
 | Account | Your email, theme (system, light, dark), and log out. |
+
+The new-alert form has a coin picker: it lists the 250 biggest coins from the backend (`GET /api/coins`), narrows them as you type by name or symbol, and works with the keyboard. Any other CoinGecko id can still be typed. If the list can't be loaded, a short built-in list is offered instead.
 
 Details that matter on a phone: inputs are 16px so iOS never zooms, the layout respects the notch
 and home bar (safe areas), tapping the dark area or pressing Escape closes a sheet, the alert form

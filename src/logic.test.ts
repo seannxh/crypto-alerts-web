@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Alert } from './api'
 import { filterAlerts, sortNewest, summarize } from './alerts'
+import { filterCoins, findCoin } from './coins'
 import { coinColor, coinInitials, coinStyle, greeting, timeAgo } from './format'
 import { appendHistory, changePercent, formatPercent, trendOf } from './priceHistory'
 import { parseTab } from './route'
@@ -73,6 +74,34 @@ describe('price history', () => {
     expect(formatPercent(-0.5)).toBe('-0.50%')
     expect(formatPercent(0)).toBe('0.00%')
     expect(formatPercent(null)).toBe('new')
+  })
+})
+
+describe('filtering coins', () => {
+  const coins = [
+    { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin' },
+    { id: 'wrapped-bitcoin', symbol: 'WBTC', name: 'Wrapped Bitcoin' },
+    { id: 'bitcoin-cash', symbol: 'BCH', name: 'Bitcoin Cash' },
+    { id: 'ethereum', symbol: 'ETH', name: 'Ethereum' },
+  ]
+
+  it('shows the first coins when nothing is typed', () => {
+    expect(filterCoins(coins, '', 2).map((c) => c.id)).toEqual(['bitcoin', 'wrapped-bitcoin'])
+  })
+
+  it('ranks an exact symbol first, then names that start with it, then names that contain it', () => {
+    expect(filterCoins(coins, 'btc').map((c) => c.id)).toEqual(['bitcoin'])
+    expect(filterCoins(coins, 'bitcoin').map((c) => c.id)).toEqual(['bitcoin', 'bitcoin-cash', 'wrapped-bitcoin'])
+  })
+
+  it('ignores case and spaces around the text, and finds nothing for an unknown coin', () => {
+    expect(filterCoins(coins, '  ETH ').map((c) => c.id)).toEqual(['ethereum'])
+    expect(filterCoins(coins, 'zzz')).toEqual([])
+  })
+
+  it('finds a coin by its exact id only', () => {
+    expect(findCoin(coins, ' Ethereum ')?.symbol).toBe('ETH')
+    expect(findCoin(coins, 'eth')).toBeUndefined()
   })
 })
 
