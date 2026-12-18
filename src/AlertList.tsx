@@ -1,6 +1,6 @@
-﻿import { useState } from 'react'
-import type { Alert } from './api'
-import { coinInitials, coinStyle, formatPrice, formatTime, timeAgo } from './format'
+import { useState } from 'react'
+import type { Alert, Prices } from './api'
+import { coinInitials, coinStyle, describeDistance, formatPrice, formatTime, timeAgo } from './format'
 import { Icon } from './icons'
 import { useNow } from './queries'
 
@@ -9,12 +9,22 @@ function describe(alert: Alert): string {
 }
 
 /** One tappable row per alert. Tapping opens its details. */
-export function AlertList({ alerts, onSelect }: { alerts: Alert[]; onSelect: (alert: Alert) => void }) {
+export function AlertList({
+  alerts,
+  onSelect,
+  prices,
+}: {
+  alerts: Alert[]
+  onSelect: (alert: Alert) => void
+  /** When given, active alerts also show the coin's current price. */
+  prices?: Prices
+}) {
   const now = useNow()
   return (
     <ul className="list">
       {alerts.map((alert) => {
         const fired = alert.status === 'TRIGGERED'
+        const current = fired ? undefined : prices?.[alert.coin]
         return (
           <li key={alert.id}>
             <button type="button" className="row" onClick={() => onSelect(alert)}>
@@ -26,6 +36,11 @@ export function AlertList({ alerts, onSelect }: { alerts: Alert[]; onSelect: (al
                 <span className="row-sub num" style={{ display: 'block' }}>
                   {describe(alert)}
                 </span>
+                {current !== undefined && (
+                  <span className="row-sub num" style={{ display: 'block' }}>
+                    Now {formatPrice(current)} · {describeDistance(current, alert.targetPrice, alert.direction)}
+                  </span>
+                )}
               </span>
               <span className="row-end">
                 <span className={`pill ${fired ? 'fired' : 'active'}`}>
@@ -50,13 +65,16 @@ export function AlertDetail({
   alert,
   onDelete,
   deleting = false,
+  prices,
 }: {
   alert: Alert
   onDelete: (id: string) => void
   deleting?: boolean
+  prices?: Prices
 }) {
   const [confirming, setConfirming] = useState(false)
   const fired = alert.status === 'TRIGGERED'
+  const current = fired ? undefined : prices?.[alert.coin]
 
   return (
     <>
@@ -94,6 +112,18 @@ export function AlertDetail({
             <dt>Fired on</dt>
             <dd>{formatTime(alert.triggeredAt)}</dd>
           </div>
+        )}
+        {current !== undefined && (
+          <>
+            <div>
+              <dt>Price now</dt>
+              <dd className="num">{formatPrice(current)}</dd>
+            </div>
+            <div>
+              <dt>Distance</dt>
+              <dd>{describeDistance(current, alert.targetPrice, alert.direction)}</dd>
+            </div>
+          </>
         )}
         {!fired && (
           <div>

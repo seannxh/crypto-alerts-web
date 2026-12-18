@@ -4,6 +4,23 @@ export function formatPrice(n: number): string {
   return n.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 6 })
 }
 
+/**
+ * How far the price still has to move to reach an alert's target, as a percent of the current
+ * price. Returns null when the target is already reached.
+ */
+export function percentToTarget(price: number, target: number, direction: 'ABOVE' | 'BELOW'): number | null {
+  if (price <= 0) return null
+  const distance = direction === 'ABOVE' ? target - price : price - target
+  return distance > 0 ? (distance / price) * 100 : null
+}
+
+/** "4.2% to go", or "Target reached" once the price is past it. */
+export function describeDistance(price: number, target: number, direction: 'ABOVE' | 'BELOW'): string {
+  const percent = percentToTarget(price, target, direction)
+  if (percent === null) return 'Target reached'
+  return `${percent < 0.1 ? '<0.1' : percent >= 100 ? Math.round(percent).toLocaleString() : percent.toFixed(1)}% to go`
+}
+
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleString()
 }

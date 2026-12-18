@@ -93,6 +93,25 @@ describe('alert list', () => {
   })
 })
 
+describe('current price on alerts', () => {
+  it('shows the price now and the distance on an active alert, and nothing for a fired one', () => {
+    render(<AlertList alerts={[fired, waiting]} onSelect={() => {}} prices={{ bitcoin: 45000, ethereum: 4000 }} />)
+    expect(screen.getByText(/Now \$4,000\.00 · 25\.0% to go/)).toBeInTheDocument()
+    expect(screen.queryByText(/45,000/)).not.toBeInTheDocument()
+  })
+
+  it('shows no price line when prices are not known yet', () => {
+    render(<AlertList alerts={[waiting]} onSelect={() => {}} />)
+    expect(screen.queryByText(/Now /)).not.toBeInTheDocument()
+  })
+
+  it('shows the price now in the details of an active alert', () => {
+    render(<AlertDetail alert={waiting} onDelete={() => {}} prices={{ ethereum: 4000 }} />)
+    expect(screen.getByText('Price now')).toBeInTheDocument()
+    expect(screen.getByText('25.0% to go')).toBeInTheDocument()
+  })
+})
+
 describe('alert details', () => {
   it('asks before deleting, and only then deletes', async () => {
     const onDelete = vi.fn()
