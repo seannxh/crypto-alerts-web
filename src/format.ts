@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 export function formatPrice(n: number): string {
   return n.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 6 })
 }
@@ -27,7 +29,12 @@ export function coinInitials(coin: string): string {
 export function coinColor(coin: string): string {
   let hash = 0
   for (const char of coin) hash = (hash * 31 + char.charCodeAt(0)) % 360
-  return `hsl(${hash} 62% 46%)`
+  return `hsl(${hash} 58% 56%)`
+}
+
+/** Hands the coin's colour to the CSS as --coin, which tints the monogram's ring and glow. */
+export function coinStyle(coin: string): CSSProperties {
+  return { '--coin': coinColor(coin) } as CSSProperties
 }
 
 export function greeting(hour: number): string {

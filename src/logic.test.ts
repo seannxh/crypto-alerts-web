@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Alert } from './api'
 import { filterAlerts, sortNewest, summarize } from './alerts'
-import { coinColor, coinInitials, greeting, timeAgo } from './format'
+import { coinColor, coinInitials, coinStyle, greeting, timeAgo } from './format'
 import { appendHistory, changePercent, formatPercent, trendOf } from './priceHistory'
 import { parseTab } from './route'
 import { applyPreference, readPreference, savePreference } from './theme'
@@ -93,6 +93,10 @@ describe('format helpers', () => {
     expect(coinInitials('')).toBe('?')
     expect(coinColor('bitcoin')).toBe(coinColor('bitcoin'))
     expect(coinColor('bitcoin')).not.toBe(coinColor('ethereum'))
+  })
+
+  it('hands the coin colour to the CSS as --coin', () => {
+    expect(coinStyle('bitcoin')).toEqual({ '--coin': coinColor('bitcoin') })
   })
 
   it('greets by the time of day', () => {

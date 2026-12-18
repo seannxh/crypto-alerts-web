@@ -1,9 +1,9 @@
-import type { UseQueryResult } from '@tanstack/react-query'
+﻿import type { UseQueryResult } from '@tanstack/react-query'
 import type { Account, Alert, Prices } from './api'
 import { AlertList } from './AlertList'
 import { MAX_ACTIVE_ALERTS, summarize } from './alerts'
 import EmptyState from './EmptyState'
-import { coinColor, coinInitials, formatPrice, greeting } from './format'
+import { coinInitials, coinStyle, formatPrice, greeting } from './format'
 import { type History, changePercent, formatPercent, trendOf } from './priceHistory'
 import { useNow } from './queries'
 import type { Tab } from './route'
@@ -56,7 +56,7 @@ export default function HomeTab({
     <>
       <section className="hero" aria-label="Summary">
         <p className="eyebrow">
-          {greeting(new Date(now).getHours())}, <span className="cap">{name}</span>
+          {greeting(new Date(now).getHours())}, {name}
         </p>
         <p className="big num">{stats.active}</p>
         <p className="sub">
@@ -95,7 +95,7 @@ export default function HomeTab({
               return (
                 <div key={coin} className="mcard">
                   <div className="mcard-top">
-                    <span className="coin-avatar sm" style={{ background: coinColor(coin) }} aria-hidden="true">
+                    <span className="coin-avatar sm" style={coinStyle(coin)} aria-hidden="true">
                       {coinInitials(coin)}
                     </span>
                     <span className="cap">{coin}</span>

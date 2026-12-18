@@ -101,7 +101,8 @@ export default function AppShell({ account }: { account: Account }) {
         )}
       </main>
 
-      {(tab === 'home' || tab === 'alerts') && (
+      {/* With no alerts yet, the empty screen already has its own "create" button. */}
+      {(tab === 'home' || tab === 'alerts') && alerts.data?.length !== 0 && (
         <button type="button" className="fab" onClick={() => setCreating(true)}>
           <Icon name="plus" size={24} />
           New alert
